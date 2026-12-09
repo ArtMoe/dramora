@@ -54,7 +54,7 @@ jobs:
             --release \
             --pwa-strategy=none \
             --no-wasm-dry-run \
-            --base-href="/dramora/" \
+            --base-href="/${{ github.event.repository.name }}/" \
             --dart-define="HG_API_BASE=$HG_API_BASE" \
             --dart-define="HG_WEB_PREVIEW_ONLY=true"
           touch build/web/.nojekyll
@@ -100,20 +100,17 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          test -n "$ANDROID_KEYSTORE_BASE64" || { echo 'Android release signing is not configured.'; exit 1; }
-          mkdir -p .tmp/signing
-          python3 - <<'PY'
-          import base64, os
-          from pathlib import Path
-          root = Path.cwd()
-          key = root / '.tmp/signing/guomu-release.p12'
-          key.write_bytes(base64.b64decode(os.environ['ANDROID_KEYSTORE_BASE64']))
-          Path('android/key.properties').write_text(
-              'storeFile=' + str(key) + '\n' +
-              'storePassword=' + os.environ['ANDROID_KEYSTORE_PASSWORD'] + '\n' +
-              'keyAlias=' + os.environ['ANDROID_KEY_ALIAS'] + '\n' +
-              'keyPassword=' + os.environ['ANDROID_KEY_PASSWORD'] + '\n')
-          PY
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            mkdir -p .tmp/signing
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > .tmp/signing/guomu-release.p12
+            printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$PWD/.tmp/signing/guomu-release.p12" \
+              "$ANDROID_KEYSTORE_PASSWORD" \
+              "$ANDROID_KEY_ALIAS" \
+              "$ANDROID_KEY_PASSWORD" > android/key.properties
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 未配置，本次使用 debug 签名构建，仅适合自用安装，不能用于应用商店或覆盖安装正式版。"
+          fi
           flutter build apk --release \
             --dart-define="HG_API_BASE=$HG_API_BASE"
           VERSION="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | cut -d+ -f1)"
