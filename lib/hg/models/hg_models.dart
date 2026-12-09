@@ -1,4 +1,4 @@
-const String kHgImageOrigin = 'https://pic.qnlycc.cn';
+const String kHgImageOrigin = 'https://pic.gwvoos.com';
 
 String resolveHgMediaUrl(String value) {
   final clean = value.trim();

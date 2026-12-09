@@ -26,11 +26,17 @@ class HgCoverRepository {
   static const int _maxConcurrent = 6;
   static const List<String> _fallbackOrigins = [
     kHgImageOrigin,
-    'https://new2.qnlycc.cn',
-    'https://new.qnlycc.cn',
-    'https://image.qnlycc.cn',
+    'https://expose.eisees.com',
+    'https://pic.qnlycc.cn',
   ];
-  static const Set<String> _legacyHosts = {'pic.drleao.cn', 'drleao.cn'};
+  static const Set<String> _legacyHosts = {
+    'pic.drleao.cn',
+    'drleao.cn',
+    'pic.qnlycc.cn',
+    'new2.qnlycc.cn',
+    'new.qnlycc.cn',
+    'image.qnlycc.cn',
+  };
 
   final Dio _dio = Dio(
     BaseOptions(

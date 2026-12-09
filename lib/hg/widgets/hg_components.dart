@@ -883,10 +883,7 @@ class _HgLoadingState extends State<HgLoading>
                 ),
               );
             }
-            final orientation = MediaQuery.orientationOf(context);
-            final columns = orientation == Orientation.landscape
-                ? (width >= 1000 ? 4 : 2)
-                : (width >= 600 ? 3 : 2);
+            final columns = width >= 1000 ? 4 : 2;
             return SingleChildScrollView(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
@@ -926,7 +923,7 @@ class _HgLoadingState extends State<HgLoading>
                         mainAxisSpacing: compact ? 14 : 18,
                         childAspectRatio: 0.68,
                       ),
-                      itemCount: columns * 2,
+                      itemCount: columns == 2 ? 4 : 8,
                       itemBuilder: (context, index) => _bone(
                         context,
                         progress: progress,
