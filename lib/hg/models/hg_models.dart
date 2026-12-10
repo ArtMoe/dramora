@@ -1,4 +1,29 @@
-const String kHgImageOrigin = 'https://pic.gwvoos.com';
+/// 图片 CDN 的兜底域名。服务端会不定期更换，这里只是首次启动时的默认值。
+const String _kDefaultImageOrigin = 'https://pic.jshdwz.cn';
+
+String? _learnedImageOrigin;
+
+/// 当前生效的图片 CDN 域名。
+///
+/// 服务端换 CDN 时，只要任意接口返回过绝对图片地址，
+/// [learnImageOriginFromUrl] 就会把新域名记下来，相对路径随后自动拼对，
+/// 不需要每次换域名都重新发版。
+String get kHgImageOrigin => _learnedImageOrigin ?? _kDefaultImageOrigin;
+
+/// 从实际下载成功的绝对图片地址里学习当前封面 CDN。
+///
+/// 只在封面真正下载并解密成功后调用，所以学到的域名一定是可用的；
+/// 路径必须包含 `/upload_01/`，避免把分享图、图标等其它资源误判成封面 CDN。
+void learnImageOriginFromUrl(String url) {
+  if (url.isEmpty) return;
+  final uri = Uri.tryParse(url);
+  if (uri == null || !uri.hasScheme || uri.host.isEmpty) return;
+  if (uri.scheme != 'http' && uri.scheme != 'https') return;
+  if (!uri.path.contains('/upload_01/')) return;
+  final origin = '${uri.scheme}://${uri.host}';
+  if (origin == _learnedImageOrigin) return;
+  _learnedImageOrigin = origin;
+}
 
 String resolveHgMediaUrl(String value) {
   final clean = value.trim();

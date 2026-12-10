@@ -24,9 +24,11 @@ class HgCoverRepository {
   static final HgCoverRepository instance = HgCoverRepository._();
   static const int _cacheLimit = 160;
   static const int _maxConcurrent = 6;
-  static const List<String> _fallbackOrigins = [
+  // 首个候选跟随 kHgImageOrigin，服务端换域名后会自动指向学到的那个。
+  static List<String> get _fallbackOrigins => [
     kHgImageOrigin,
     'https://expose.eisees.com',
+    'https://pic.gwvoos.com',
     'https://pic.qnlycc.cn',
   ];
   static const Set<String> _legacyHosts = {
@@ -36,6 +38,8 @@ class HgCoverRepository {
     'new2.qnlycc.cn',
     'new.qnlycc.cn',
     'image.qnlycc.cn',
+    'pic.gwvoos.com',
+    'pic.jshdwz.cn',
   };
 
   final Dio _dio = Dio(
@@ -105,9 +109,13 @@ class HgCoverRepository {
           if (bytes == null || bytes.isEmpty) {
             throw const HgApiException('封面加载失败');
           }
-          return await HgCoverCrypto.decryptOrPassThrough(
+          final image = await HgCoverCrypto.decryptOrPassThrough(
             Uint8List.fromList(bytes),
           );
+          // 这个候选真的解出了图片，说明它就是当前可用的封面 CDN，
+          // 记下来后相对路径会自动拼到新域名上。
+          learnImageOriginFromUrl(candidate);
+          return image;
         } catch (error) {
           lastError = error;
           if (attempt < 2) {
@@ -126,15 +134,14 @@ class HgCoverRepository {
   List<String> _candidateUrls(String url) {
     final uri = Uri.tryParse(url);
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) return [url];
+    final origins = _fallbackOrigins;
     final host = uri.host.toLowerCase();
-    final knownHosts = _fallbackOrigins
-        .map((origin) => Uri.parse(origin).host)
-        .toSet();
+    final knownHosts = origins.map((origin) => Uri.parse(origin).host).toSet();
     if (!knownHosts.contains(host) && !_legacyHosts.contains(host)) {
       return [url];
     }
     return [
-      for (final origin in _fallbackOrigins)
+      for (final origin in origins)
         Uri.parse(origin).replace(path: uri.path, query: uri.query).toString(),
     ];
   }
